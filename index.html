@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS2 Maps Master Guide</title>
+    <style>
+        [data-theme="dark"] {
+            --bg-color: #0f1218;
+            --text-color: #ffffff;
+            --card-bg: #1c2029;
+            --accent: #ebca52;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f0f2f5;
+            --text-color: #1a1a1a;
+            --card-bg: #ffffff;
+            --accent: #2a52be;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', sans-serif;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .top-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 1000px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .map-selector {
+            display: flex;
+            gap: 10px;
+        }
+
+        .map-btn {
+            padding: 10px 20px;
+            background: var(--card-bg);
+            border: 2px solid var(--accent);
+            color: var(--text-color);
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .map-btn:hover, .map-btn.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        #mapSearch {
+            padding: 10px 15px;
+            border-radius: 5px;
+            border: 1px solid var(--accent);
+            background: var(--card-bg);
+            color: var(--text-color);
+            width: 300px;
+        }
+
+        #themeToggle {
+            padding: 10px;
+            cursor: pointer;
+            background: var(--accent);
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        h1 {
+            width: 100%;
+            max-width: 1000px;
+            text-align: center;
+        }
+
+        .map-container {
+            position: relative;
+            display: none;
+            width: 100%;
+            max-width: 1000px;
+            margin: 20px auto;
+            border: 2px solid var(--accent);
+        }
+
+        .map-container.active {
+            display: block;
+        }
+
+        .map-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .map-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-zone {
+            fill: rgba(235, 202, 82, 0.1);
+            stroke: var(--accent);
+            stroke-width: 2;
+            stroke-dasharray: 5;
+            transition: 0.2s;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+
+        .map-zone.highlight {
+            fill: rgba(235, 202, 82, 0.5);
+            stroke-width: 5;
+            stroke-dasharray: 0;
+        }
+
+        .map-zone:hover {
+            fill: rgba(235, 202, 82, 0.3);
+            stroke-dasharray: 0;
+        }
+
+        [data-theme="light"] .map-zone {
+            stroke: #000000;
+            stroke-width: 3;
+            filter: drop-shadow(0px 0px 2px #fff);
+        }
+
+        [data-theme="light"] .map-zone:hover {
+            fill: rgba(0, 0, 0, 0.15);
+        }
+
+        [data-theme="light"] .map-zone.highlight {
+            stroke: #ff0000;
+            fill: rgba(255, 0, 0, 0.2);
+        }
+
+        /* AWP Section */
+        .awp-section {
+            margin-top: 40px;
+            text-align: center;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .awp-section h2 {
+            color: var(--accent);
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .awp-container {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            border: 3px solid var(--accent);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            max-width: 600px;
+            background: var(--card-bg);
+        }
+
+        .awp-container:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(235, 202, 82, 0.5);
+        }
+
+        .awp-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            max-height: 400px;
+            object-fit: contain;
+        }
+
+        .awp-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .awp-container:hover .awp-overlay {
+            opacity: 1;
+        }
+
+        .awp-text {
+            color: var(--accent);
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .awp-hint {
+            color: #fff;
+            font-size: 14px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            margin: 50px auto;
+            padding: 20px;
+            width: 80%;
+            max-width: 800px;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            position: relative;
+        }
+
+        #starRating {
+            font-size: 24px;
+            color: #ffcc00;
+            margin-bottom: 10px;
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .close-btn {
+            position: absolute;
+            right: 20px;
+            top: 10px;
+            cursor: pointer;
+            font-size: 30px;
+            color: var(--text-color);
+        }
+
+        .close-btn:hover {
+            color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .top-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .map-selector {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            
+            #mapSearch {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="map-selector">
+            <button class="map-btn active" data-map="mirage">Mirage</button>
+            <button class="map-btn" data-map="overpass">Overpass</button>
+            <button class="map-btn" data-map="anubis">Anubis</button>
+            <button class="map-btn" data-map="dust2">Dust2</button>
+        </div>
+        <div class="search-box">
+            <input type="text" id="mapSearch" placeholder="Поиск позиции (например, Window)...">
+        </div>
+        <button id="themeToggle">Сменить тему 🌗</button>
+    </div>
+
+    <h1 id="mapTitle">Mirage Tactics Map</h1>
+
+    <!-- Mirage Map -->
+    <div id="mirageMap" class="map-container active">
+        <img src="de_mirage_radar_trans.webp" alt="Mirage Radar">
+        <svg class="map-svg" preserveAspectRatio="none">
+            <rect x="47.5%" y="49.2%" width="5.8%" height="11.6%" class="map-zone" data-video="kkhfRYEF1BM" data-title="Connector" data-stars="5"></rect>
+            <rect x="37.5%" y="38.5%" width="4.4%" height="10.2%" class="map-zone" data-video="mh1U150U-BE" data-title="Window" data-stars="4"></rect>
+            <rect x="39%" y="16.5%" width="11.7%" height="18.8%" class="map-zone" data-video="oE1QtNBtbYY" data-title="Short" data-stars="3"></rect>
+            <rect x="42.8%" y="79.2%" width="23.7%" height="18.3%" class="map-zone" data-video="_uX2FsD8qqo" data-title="A Site" data-stars="2"></rect>
+            <rect x="10.5%" y="1.5%" width="22.8%" height="30.9%" class="map-zone" data-video="8SCLzN35SEA" data-title="B Site" data-stars="1"></rect>
+        </svg>
+    </div>
+
+    <!-- Overpass Map -->
+    <div id="overpassMap" class="map-container">
+        <img src="xFqENEKug9KoQdKAVsk7WQ.jpeg" alt="Overpass Radar">
+        <svg class="map-svg" preserveAspectRatio="none">
+            <!-- A Site - левая зона -->
+            <rect x="17.6%" y="0%" width="37.1%" height="35%" class="map-zone" data-video="Xz02BbzjhZk" data-title="A Site" data-stars="4"></rect>
+            <!-- B Site - правая зона -->
+            <rect x="54.7%" y="10%" width="31.3%" height="25%" class="map-zone" data-video="7gPuCZE_p24" data-title="B Site" data-stars="3"></rect>
+        </svg>
+        
+        <!-- AWP Section (только для Overpass) -->
+        <div class="awp-section">
+            <h2>🎯 AWP Guide</h2>
+            <div class="awp-container" onclick="window.open('https://www.youtube.com/watch?v=q5-nIV4VfTM', '_blank')">
+                <img src="Awp.webp" alt="AWP" class="awp-image">
+                <div class="awp-overlay">
+                    <span class="awp-text">AWP Master Class</span>
+                    <span class="awp-hint">Нажмите для просмотра видео</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anubis Map -->
+    <div id="anubisMap" class="map-container">
+        <img src="Без названия.jfif" alt="Anubis Radar">
+        <svg class="map-svg" preserveAspectRatio="none">
+            <!-- Mid -->
+            <rect x="45.9%" y="44.1%" width="11.9%" height="10.5%" class="map-zone" data-video="pH3219d6K7w" data-title="Mid" data-stars="4"></rect>
+            <!-- Connector -->
+            <rect x="34.4%" y="54.1%" width="6.6%" height="7.2%" class="map-zone" data-video="0HbyroBTS8I" data-title="Connector" data-stars="3"></rect>
+            <!-- B Site -->
+            <rect x="24.2%" y="42.6%" width="16.2%" height="10.9%" class="map-zone" data-video="KPlrn3qEP8s" data-title="B Site" data-stars="4"></rect>
+            <!-- A Site -->
+            <rect x="63.9%" y="18%" width="22.1%" height="29.7%" class="map-zone" data-video="bPuOvPfWOGM" data-title="A Site" data-stars="5"></rect>
+        </svg>
+    </div>
+
+    <!-- Dust2 Map -->
+    <div id="dust2Map" class="map-container">
+        <img src="De_dust2_radar.webp.png" alt="Dust2 Radar">
+        <svg class="map-svg" preserveAspectRatio="none">
+            <!-- B Site -->
+            <rect x="5%" y="1.5%" width="21%" height="34%" class="map-zone" data-video="" data-title="B Site" data-stars="4"></rect>
+            <!-- Long A -->
+            <rect x="74%" y="26.5%" width="18.75%" height="39%" class="map-zone" data-video="" data-title="Long A" data-stars="3"></rect>
+            <!-- A Site -->
+            <rect x="59%" y="3.5%" width="28.5%" height="22.6%" class="map-zone" data-video="" data-title="A Site" data-stars="5"></rect>
+            <!-- Mid Rot -->
+            <rect x="34.7%" y="15.2%" width="12.9%" height="17.6%" class="map-zone" data-video="" data-title="Mid Rot" data-stars="4"></rect>
+        </svg>
+    </div>
+
+    <!-- Video Modal -->
+    <div id="videoModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="videoTitle">Название</h2>
+            <div id="starRating"></div>
+            <div class="video-container">
+                <iframe id="youtubePlayer" src="" frameborder="0" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById("videoModal");
+            const player = document.getElementById("youtubePlayer");
+            const title = document.getElementById("videoTitle");
+            const starContainer = document.getElementById("starRating");
+            
+            // Map switching
+            const mapBtns = document.querySelectorAll('.map-btn');
+            const mapContainers = document.querySelectorAll('.map-container');
+            const mapTitle = document.getElementById('mapTitle');
+            
+            mapBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    mapBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    const mapName = btn.getAttribute('data-map');
+                    mapContainers.forEach(container => {
+                        container.classList.remove('active');
+                        if (container.id === mapName + 'Map') {
+                            container.classList.add('active');
+                        }
+                    });
+                    
+                    const mapNames = {
+                        'mirage': 'Mirage Tactics Map',
+                        'overpass': 'Overpass Tactics Map',
+                        'anubis': 'Anubis Tactics Map',
+                        'dust2': 'Dust2 Tactics Map'
+                    };
+                    mapTitle.textContent = mapNames[mapName] || 'Tactics Map';
+                    document.getElementById('mapSearch').value = '';
+                });
+            });
+            
+            const getAllZones = () => {
+                const activeMap = document.querySelector('.map-container.active');
+                return activeMap ? activeMap.querySelectorAll('.map-zone') : [];
+            };
+            
+            const handleZoneClick = (zone) => {
+                const videoId = zone.getAttribute('data-video');
+                const videoName = zone.getAttribute('data-title');
+                const starsCount = parseInt(zone.getAttribute('data-stars'));
+                
+                if (videoId) {
+                    title.innerText = videoName;
+                    starContainer.innerText = "⭐".repeat(starsCount) + "☆".repeat(5 - starsCount);
+                    player.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+                    modal.style.display = "block";
+                }
+            };
+            
+            document.addEventListener('click', (e) => {
+                if (e.target.classList.contains('map-zone')) {
+                    handleZoneClick(e.target);
+                }
+            });
+            
+            const searchInput = document.getElementById('mapSearch');
+            searchInput.addEventListener('input', (e) => {
+                const text = e.target.value.toLowerCase();
+                const zones = getAllZones();
+                
+                zones.forEach(zone => {
+                    const zoneName = zone.getAttribute('data-title').toLowerCase();
+                    if (text !== "" && zoneName.includes(text)) {
+                        zone.classList.add('highlight');
+                    } else {
+                        zone.classList.remove('highlight');
+                    }
+                });
+            });
+            
+            const themeBtn = document.getElementById('themeToggle');
+            themeBtn.addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', newTheme);
+            });
+            
+            document.querySelector('.close-btn').onclick = () => {
+                modal.style.display = "none";
+                player.src = "";
+            };
+            
+            window.onclick = (event) => {
+                if (event.target == modal) {
+                    modal.style.display = "none";
+                    player.src = "";
+                }
+            };
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    modal.style.display = "none";
+                    player.src = "";
+                }
+            });
+        });
+    </script>
+</body>
+</html>
